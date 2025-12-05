@@ -170,7 +170,7 @@ export default function ProfileScreen() {
         <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
           <Feather name="user" size={32} color="#FFFFFF" />
         </View>
-        <ThemedText type="h3">ThermoGuard User</ThemedText>
+        <ThemedText type="h3">TTC User</ThemedText>
         <ThemedText type="small" style={{ color: theme.textSecondary }}>
           Stay safe, stay healthy
         </ThemedText>

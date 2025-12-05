@@ -1,23 +1,23 @@
 {
   "expo": {
-    "name": "ThermoGuard",
-    "slug": "thermoguard",
+    "name": "TTC",
+    "slug": "ttc",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "thermoguard",
+    "scheme": "ttc",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.thermoguard.app",
+      "bundleIdentifier": "com.ttc.app",
       "infoPlist": {
-        "NSBluetoothAlwaysUsageDescription": "ThermoGuard uses Bluetooth to connect to your skin temperature sensor for real-time monitoring.",
-        "NSBluetoothPeripheralUsageDescription": "ThermoGuard uses Bluetooth to connect to your skin temperature sensor."
+        "NSBluetoothAlwaysUsageDescription": "TTC uses Bluetooth to connect to your skin temperature sensor for real-time monitoring.",
+        "NSBluetoothPeripheralUsageDescription": "TTC uses Bluetooth to connect to your skin temperature sensor."
       }
     },
     "android": {
-      "package": "com.thermoguard.app",
+      "package": "com.ttc.app",
       "adaptiveIcon": {
         "backgroundColor": "#0066CC",
         "foregroundImage": "./assets/images/icon.png"

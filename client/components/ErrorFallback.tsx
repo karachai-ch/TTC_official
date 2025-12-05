@@ -61,7 +61,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
         <Feather name="thermometer" size={64} color={theme.primary} style={styles.appIcon} />
         
         <ThemedText type="h2" style={styles.title}>
-          ThermoGuard needs a restart
+          TTC needs a restart
         </ThemedText>
 
         <ThemedText type="body" style={styles.message}>
@@ -83,7 +83,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             type="body"
             style={[styles.buttonText, { color: theme.buttonText }]}
           >
-            Restart ThermoGuard
+            Restart TTC
           </ThemedText>
         </Pressable>
       </View>

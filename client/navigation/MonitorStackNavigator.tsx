@@ -19,7 +19,7 @@ export default function MonitorStackNavigator() {
         name="Monitor"
         component={MonitorScreen}
         options={{
-          headerTitle: () => <HeaderTitle title="ThermoGuard" />,
+          headerTitle: () => <HeaderTitle title="TTC" />,
         }}
       />
     </Stack.Navigator>
