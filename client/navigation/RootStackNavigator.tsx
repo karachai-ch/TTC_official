@@ -1,12 +1,17 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import SensorPairingScreen from "@/screens/SensorPairingScreen";
+import AlertOverlayScreen from "@/screens/AlertOverlayScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
   Main: undefined;
-  Modal: undefined;
+  SensorPairing: undefined;
+  AlertOverlay: {
+    type: "hypothermia" | "hyperthermia";
+    temperature: number;
+  };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -22,11 +27,20 @@ export default function RootStackNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="SensorPairing"
+        component={SensorPairingScreen}
         options={{
           presentation: "modal",
-          headerTitle: "Modal",
+          headerTitle: "Connect Sensor",
+        }}
+      />
+      <Stack.Screen
+        name="AlertOverlay"
+        component={AlertOverlayScreen}
+        options={{
+          presentation: "fullScreenModal",
+          headerShown: false,
+          gestureEnabled: false,
         }}
       />
     </Stack.Navigator>

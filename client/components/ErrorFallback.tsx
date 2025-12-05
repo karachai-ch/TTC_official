@@ -58,12 +58,14 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
       ) : null}
 
       <View style={styles.content}>
-        <ThemedText type="h1" style={styles.title}>
-          Something went wrong
+        <Feather name="thermometer" size={64} color={theme.primary} style={styles.appIcon} />
+        
+        <ThemedText type="h2" style={styles.title}>
+          ThermoGuard needs a restart
         </ThemedText>
 
         <ThemedText type="body" style={styles.message}>
-          Please reload the app to continue.
+          Something unexpected happened. Tap below to restart the app and continue monitoring.
         </ThemedText>
 
         <Pressable
@@ -71,7 +73,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
           style={({ pressed }) => [
             styles.button,
             {
-              backgroundColor: theme.link,
+              backgroundColor: theme.primary,
               opacity: pressed ? 0.9 : 1,
               transform: [{ scale: pressed ? 0.98 : 1 }],
             },
@@ -81,7 +83,7 @@ export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
             type="body"
             style={[styles.buttonText, { color: theme.buttonText }]}
           >
-            Try Again
+            Restart ThermoGuard
           </ThemedText>
         </Pressable>
       </View>
@@ -159,14 +161,15 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 600,
   },
+  appIcon: {
+    marginBottom: Spacing.lg,
+  },
   title: {
     textAlign: "center",
-    lineHeight: 40,
   },
   message: {
     textAlign: "center",
     opacity: 0.7,
-    lineHeight: 24,
   },
   topButton: {
     position: "absolute",
