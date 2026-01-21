@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
-import { Platform } from "react-native";
+import { Platform, Linking } from "react-native";
+import bleService, { BLEDevice } from "@/services/BLEService";
 
 export type TemperatureStatus = "safe" | "warning" | "danger";
 export type AlertType = "hypothermia" | "hyperthermia" | null;
@@ -34,8 +35,14 @@ interface TemperatureContextType {
   useCelsius: boolean;
   aiRecommendation: string | null;
   isAnalyzing: boolean;
-  connectSensor: () => Promise<boolean>;
+  isScanning: boolean;
+  discoveredDevices: BLEDevice[];
+  bluetoothEnabled: boolean;
+  connectSensor: (deviceId?: string) => Promise<boolean>;
   disconnectSensor: () => void;
+  startScanning: () => Promise<void>;
+  stopScanning: () => void;
+  openBluetoothSettings: () => void;
   setUseCelsius: (value: boolean) => void;
   dismissAlert: (alertId: string) => void;
   clearAlerts: () => void;
@@ -79,8 +86,10 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [aiRecommendation, setAiRecommendation] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
+  const [discoveredDevices, setDiscoveredDevices] = useState<BLEDevice[]>([]);
+  const [bluetoothEnabled, setBluetoothEnabled] = useState(false);
   
-  const simulationRef = useRef<NodeJS.Timeout | null>(null);
   const alertStartRef = useRef<number | null>(null);
   const peakTempRef = useRef<number | null>(null);
   const lastAnalysisRef = useRef<number>(0);
@@ -90,6 +99,44 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     loadStoredData();
+    initializeBLE();
+
+    return () => {
+      bleService.destroy();
+    };
+  }, []);
+
+  const initializeBLE = async () => {
+    if (Platform.OS === "web") {
+      return;
+    }
+
+    const initialized = await bleService.initialize();
+    setBluetoothEnabled(initialized);
+
+    bleService.setTemperatureCallback((temp) => {
+      handleTemperatureUpdate(temp);
+    });
+
+    bleService.setConnectionStatusCallback((connected) => {
+      setIsConnected(connected);
+      if (!connected) {
+        setCurrentTemperature(null);
+      }
+    });
+  };
+
+  const handleTemperatureUpdate = useCallback((temp: number) => {
+    setCurrentTemperature(temp);
+    
+    const newReading: TemperatureReading = {
+      id: Date.now().toString(),
+      temperature: temp,
+      timestamp: Date.now(),
+      status: getTemperatureStatus(temp),
+    };
+    
+    setReadings(prev => [...prev.slice(-99), newReading]);
   }, []);
 
   useEffect(() => {
@@ -176,71 +223,64 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
     }
   };
 
-  const simulateSensorData = useCallback(() => {
-    let temp = 36.5;
-    let direction = 1;
-    let variationMode: "safe" | "warming" | "cooling" = "safe";
-    let modeTimer = 0;
-    
-    const simulate = () => {
-      modeTimer++;
-      
-      if (modeTimer > 30) {
-        modeTimer = 0;
-        const rand = Math.random();
-        if (rand < 0.6) variationMode = "safe";
-        else if (rand < 0.8) variationMode = "warming";
-        else variationMode = "cooling";
-      }
+  const startScanning = useCallback(async () => {
+    if (Platform.OS === "web") {
+      return;
+    }
 
-      const randomVariation = (Math.random() - 0.5) * 0.2;
-      
-      if (variationMode === "safe") {
-        temp += (36.5 - temp) * 0.1 + randomVariation;
-      } else if (variationMode === "warming") {
-        temp += 0.1 + randomVariation * 0.5;
-        if (temp > 39.5) temp = 39.5;
-      } else if (variationMode === "cooling") {
-        temp -= 0.1 + randomVariation * 0.5;
-        if (temp < 33.5) temp = 33.5;
-      }
+    setIsScanning(true);
+    setDiscoveredDevices([]);
 
-      temp = Math.max(33, Math.min(40, temp));
-      temp = Math.round(temp * 10) / 10;
-
-      setCurrentTemperature(temp);
-      
-      const newReading: TemperatureReading = {
-        id: Date.now().toString(),
-        temperature: temp,
-        timestamp: Date.now(),
-        status: getTemperatureStatus(temp),
-      };
-      
-      setReadings(prev => [...prev.slice(-99), newReading]);
-    };
-
-    simulate();
-    simulationRef.current = setInterval(simulate, 2000);
+    await bleService.startScan(
+      (device) => {
+        setDiscoveredDevices(prev => {
+          if (prev.find(d => d.id === device.id)) {
+            return prev;
+          }
+          return [...prev, device];
+        });
+      },
+      () => {
+        setIsScanning(false);
+      },
+      10000
+    );
   }, []);
 
-  const connectSensor = useCallback(async (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        setIsConnected(true);
-        simulateSensorData();
-        resolve(true);
-      }, 1500);
-    });
-  }, [simulateSensorData]);
+  const stopScanning = useCallback(() => {
+    bleService.stopScan();
+    setIsScanning(false);
+  }, []);
+
+  const connectSensor = useCallback(async (deviceId?: string): Promise<boolean> => {
+    if (Platform.OS === "web") {
+      return false;
+    }
+
+    if (!deviceId) {
+      return false;
+    }
+
+    stopScanning();
+
+    const connected = await bleService.connectToDevice(deviceId);
+    setIsConnected(connected);
+    
+    return connected;
+  }, [stopScanning]);
 
   const disconnectSensor = useCallback(() => {
-    if (simulationRef.current) {
-      clearInterval(simulationRef.current);
-      simulationRef.current = null;
-    }
+    bleService.disconnect();
     setIsConnected(false);
     setCurrentTemperature(null);
+  }, []);
+
+  const openBluetoothSettings = useCallback(() => {
+    if (Platform.OS === "ios") {
+      Linking.openURL("App-Prefs:Bluetooth");
+    } else if (Platform.OS === "android") {
+      Linking.sendIntent("android.settings.BLUETOOTH_SETTINGS");
+    }
   }, []);
 
   const setUseCelsius = useCallback((value: boolean) => {
@@ -279,8 +319,14 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
         useCelsius,
         aiRecommendation,
         isAnalyzing,
+        isScanning,
+        discoveredDevices,
+        bluetoothEnabled,
         connectSensor,
         disconnectSensor,
+        startScanning,
+        stopScanning,
+        openBluetoothSettings,
         setUseCelsius,
         dismissAlert,
         clearAlerts,
