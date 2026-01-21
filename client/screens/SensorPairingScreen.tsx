@@ -213,7 +213,7 @@ export default function SensorPairingScreen() {
         <View style={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}>
           <View style={styles.noDevicesContainer}>
             <View style={[styles.noDevicesIcon, { backgroundColor: `${theme.dangerRed}20` }]}>
-              <Feather name="bluetooth-off" size={32} color={theme.dangerRed} />
+              <Feather name="bluetooth" size={32} color={theme.dangerRed} />
             </View>
             <ThemedText type="h3" style={{ textAlign: "center" }}>
               Bluetooth is Off
