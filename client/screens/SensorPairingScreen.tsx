@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, Pressable, Platform, ActivityIndicator, Linking } from "react-native";
+import { View, StyleSheet, Pressable, Platform, ActivityIndicator, Linking, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Animated, {
@@ -81,6 +81,9 @@ function DeviceItem({
   };
 
   const signalStrength = getSignalStrength(device.rssi);
+  const hasHTSService = device.serviceUUIDs?.some(uuid => 
+    uuid.toLowerCase().includes("1809")
+  );
 
   return (
     <Card style={styles.deviceCard}>
@@ -95,6 +98,13 @@ function DeviceItem({
             <ThemedText type="caption" style={{ color: theme.textSecondary }}>
               Signal: {Math.round(signalStrength)}%
             </ThemedText>
+            {hasHTSService ? (
+              <View style={[styles.htsBadge, { backgroundColor: `${theme.safeGreen}20` }]}>
+                <ThemedText type="small" style={{ color: theme.safeGreen, fontSize: 10 }}>
+                  HTS
+                </ThemedText>
+              </View>
+            ) : null}
           </View>
         </View>
       </View>
@@ -121,6 +131,92 @@ function DeviceItem({
   );
 }
 
+function NRFConnectHelp() {
+  const { theme } = useTheme();
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <Card style={styles.helpCard}>
+      <Pressable 
+        onPress={() => setExpanded(!expanded)}
+        style={styles.helpHeader}
+      >
+        <View style={styles.helpHeaderLeft}>
+          <Feather name="help-circle" size={18} color={theme.primary} />
+          <ThemedText type="body" style={{ fontWeight: "600" }}>
+            Using nRF Connect
+          </ThemedText>
+        </View>
+        <Feather 
+          name={expanded ? "chevron-up" : "chevron-down"} 
+          size={20} 
+          color={theme.textSecondary} 
+        />
+      </Pressable>
+      
+      {expanded ? (
+        <View style={styles.helpContent}>
+          <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.md }}>
+            To simulate a temperature sensor with nRF Connect:
+          </ThemedText>
+          
+          <View style={styles.helpStep}>
+            <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
+              <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>1</ThemedText>
+            </View>
+            <ThemedText type="small" style={{ flex: 1 }}>
+              Open nRF Connect on another device
+            </ThemedText>
+          </View>
+          
+          <View style={styles.helpStep}>
+            <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
+              <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>2</ThemedText>
+            </View>
+            <ThemedText type="small" style={{ flex: 1 }}>
+              Go to "Advertiser" tab and create new advertiser
+            </ThemedText>
+          </View>
+          
+          <View style={styles.helpStep}>
+            <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
+              <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>3</ThemedText>
+            </View>
+            <ThemedText type="small" style={{ flex: 1 }}>
+              Add "Health Thermometer" service (UUID: 0x1809)
+            </ThemedText>
+          </View>
+          
+          <View style={styles.helpStep}>
+            <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
+              <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>4</ThemedText>
+            </View>
+            <ThemedText type="small" style={{ flex: 1 }}>
+              Start advertising, then connect from this app
+            </ThemedText>
+          </View>
+          
+          <View style={styles.helpStep}>
+            <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
+              <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>5</ThemedText>
+            </View>
+            <ThemedText type="small" style={{ flex: 1 }}>
+              Send temperature notifications from the characteristic
+            </ThemedText>
+          </View>
+
+          <View style={[styles.helpNote, { backgroundColor: `${theme.warningYellow}15` }]}>
+            <Feather name="info" size={14} color={theme.warningYellow} />
+            <ThemedText type="caption" style={{ flex: 1, color: theme.textSecondary }}>
+              Supported: Health Thermometer (HTS), Nordic UART, or custom characteristics with temperature data
+            </ThemedText>
+          </View>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
 export default function SensorPairingScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -133,7 +229,6 @@ export default function SensorPairingScreen() {
     startScanning, 
     stopScanning,
     bluetoothEnabled,
-    openBluetoothSettings 
   } = useTemperature();
 
   const [connectingId, setConnectingId] = useState<string | null>(null);
@@ -190,7 +285,10 @@ export default function SensorPairingScreen() {
   if (Platform.OS === "web") {
     return (
       <ThemedView style={styles.container}>
-        <View style={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}>
+        <ScrollView 
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
+        >
           <View style={styles.noDevicesContainer}>
             <View style={[styles.noDevicesIcon, { backgroundColor: `${theme.textSecondary}20` }]}>
               <Feather name="bluetooth" size={32} color={theme.textSecondary} />
@@ -202,7 +300,8 @@ export default function SensorPairingScreen() {
               Bluetooth sensor pairing requires a native iOS or Android app. Build and install this app on your device to use real Bluetooth sensors.
             </ThemedText>
           </View>
-        </View>
+          <NRFConnectHelp />
+        </ScrollView>
       </ThemedView>
     );
   }
@@ -244,7 +343,11 @@ export default function SensorPairingScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <View style={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}>
+      <ScrollView 
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
         {isScanning ? (
           <View style={styles.scanningSection}>
             <ScanningAnimation />
@@ -252,59 +355,42 @@ export default function SensorPairingScreen() {
               Searching for sensors...
             </ThemedText>
             <ThemedText type="body" style={[styles.scanningSubtitle, { color: theme.textSecondary }]}>
-              Make sure your Bluetooth sensor is turned on and nearby
+              Looking for nRF Connect or BLE temperature sensors
             </ThemedText>
-            {discoveredDevices.length > 0 ? (
-              <View style={styles.liveDevicesSection}>
-                <ThemedText type="headline" style={styles.devicesTitle}>
-                  Found Devices
-                </ThemedText>
-                <View style={styles.devicesList}>
-                  {discoveredDevices.map((device) => (
-                    <DeviceItem
-                      key={device.id}
-                      device={device}
-                      onConnect={() => handleConnect(device.id)}
-                      isConnecting={connectingId === device.id}
-                    />
-                  ))}
-                </View>
-              </View>
-            ) : null}
           </View>
-        ) : (
+        ) : null}
+
+        {discoveredDevices.length > 0 ? (
           <View style={styles.devicesSection}>
-            {discoveredDevices.length === 0 ? (
-              <View style={styles.noDevicesContainer}>
-                <View style={[styles.noDevicesIcon, { backgroundColor: `${theme.textSecondary}20` }]}>
-                  <Feather name="bluetooth" size={32} color={theme.textSecondary} />
-                </View>
-                <ThemedText type="body" style={{ textAlign: "center" }}>
-                  No sensors found
-                </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: "center" }}>
-                  Make sure your sensor is powered on and in pairing mode
-                </ThemedText>
-              </View>
-            ) : (
-              <>
-                <ThemedText type="headline" style={styles.devicesTitle}>
-                  Available Sensors
-                </ThemedText>
-                <View style={styles.devicesList}>
-                  {discoveredDevices.map((device) => (
-                    <DeviceItem
-                      key={device.id}
-                      device={device}
-                      onConnect={() => handleConnect(device.id)}
-                      isConnecting={connectingId === device.id}
-                    />
-                  ))}
-                </View>
-              </>
-            )}
+            <ThemedText type="headline" style={styles.devicesTitle}>
+              {isScanning ? "Found Devices" : "Available Sensors"}
+            </ThemedText>
+            <View style={styles.devicesList}>
+              {discoveredDevices.map((device) => (
+                <DeviceItem
+                  key={device.id}
+                  device={device}
+                  onConnect={() => handleConnect(device.id)}
+                  isConnecting={connectingId === device.id}
+                />
+              ))}
+            </View>
           </View>
-        )}
+        ) : !isScanning ? (
+          <View style={styles.noDevicesContainer}>
+            <View style={[styles.noDevicesIcon, { backgroundColor: `${theme.textSecondary}20` }]}>
+              <Feather name="bluetooth" size={32} color={theme.textSecondary} />
+            </View>
+            <ThemedText type="body" style={{ textAlign: "center" }}>
+              No sensors found
+            </ThemedText>
+            <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: "center" }}>
+              Make sure nRF Connect is advertising or your sensor is powered on
+            </ThemedText>
+          </View>
+        ) : null}
+
+        <NRFConnectHelp />
 
         {!isScanning ? (
           <View style={styles.bottomButtons}>
@@ -313,13 +399,13 @@ export default function SensorPairingScreen() {
               style={({ pressed }) => [
                 styles.scanAgainButton,
                 {
-                  backgroundColor: theme.backgroundDefault,
+                  backgroundColor: theme.primary,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}
             >
-              <Feather name="refresh-cw" size={18} color={theme.text} />
-              <ThemedText type="body" style={{ fontWeight: "500" }}>
+              <Feather name="refresh-cw" size={18} color="#FFFFFF" />
+              <ThemedText type="body" style={{ color: "#FFFFFF", fontWeight: "600" }}>
                 Scan Again
               </ThemedText>
             </Pressable>
@@ -340,7 +426,7 @@ export default function SensorPairingScreen() {
             </Pressable>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -350,14 +436,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    flex: 1,
     padding: Spacing.lg,
+    gap: Spacing.lg,
   },
   scanningSection: {
-    flex: 1,
     alignItems: "center",
-    justifyContent: "flex-start",
-    paddingTop: Spacing.xl * 2,
+    paddingVertical: Spacing.xl,
     gap: Spacing.lg,
   },
   scanningContainer: {
@@ -387,16 +471,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: Spacing.xl,
   },
-  liveDevicesSection: {
-    width: "100%",
-    marginTop: Spacing.xl,
-  },
   devicesSection: {
-    flex: 1,
-    gap: Spacing.lg,
+    gap: Spacing.md,
   },
   devicesTitle: {
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.xs,
   },
   devicesList: {
     gap: Spacing.md,
@@ -429,6 +508,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.xs,
   },
+  htsBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginLeft: Spacing.xs,
+  },
   connectButton: {
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.lg,
@@ -437,10 +522,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   noDevicesContainer: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: Spacing.md,
+    paddingVertical: Spacing.xl,
   },
   noDevicesIcon: {
     width: 80,
@@ -452,7 +537,7 @@ const styles = StyleSheet.create({
   },
   bottomButtons: {
     gap: Spacing.md,
-    marginTop: "auto",
+    marginTop: Spacing.lg,
   },
   scanAgainButton: {
     flexDirection: "row",
@@ -478,5 +563,44 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: Spacing.sm,
     paddingVertical: Spacing.sm,
+  },
+  helpCard: {
+    overflow: "hidden",
+  },
+  helpHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: Spacing.lg,
+  },
+  helpHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  helpContent: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  helpStep: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: Spacing.md,
+  },
+  stepNumber: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  helpNote: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    marginTop: Spacing.sm,
   },
 });
