@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, Pressable, Platform, ActivityIndicator, Linking, ScrollView } from "react-native";
+import { View, StyleSheet, Pressable, Platform, ActivityIndicator, Linking, ScrollView, StyleSheet as RNStyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Animated, {
@@ -81,30 +81,34 @@ function DeviceItem({
   };
 
   const signalStrength = getSignalStrength(device.rssi);
-  const hasHTSService = device.serviceUUIDs?.some(uuid => 
-    uuid.toLowerCase().includes("1809")
-  );
+  const isTTC = device.isTTCSensor;
+
+  const cardStyle = isTTC 
+    ? { ...styles.deviceCard, borderWidth: 2, borderColor: theme.primary }
+    : styles.deviceCard;
 
   return (
-    <Card style={styles.deviceCard}>
+    <Card style={cardStyle}>
       <View style={styles.deviceInfo}>
-        <View style={[styles.deviceIcon, { backgroundColor: `${theme.primary}20` }]}>
-          <Feather name="thermometer" size={20} color={theme.primary} />
+        <View style={[styles.deviceIcon, { backgroundColor: isTTC ? theme.primary : `${theme.primary}20` }]}>
+          <Feather name="thermometer" size={20} color={isTTC ? "#FFFFFF" : theme.primary} />
         </View>
         <View style={styles.deviceDetails}>
-          <ThemedText type="headline">{device.name}</ThemedText>
+          <View style={styles.deviceNameRow}>
+            <ThemedText type="headline">{device.name}</ThemedText>
+            {isTTC ? (
+              <View style={[styles.ttcBadge, { backgroundColor: theme.primary }]}>
+                <ThemedText type="small" style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "700" }}>
+                  TTC
+                </ThemedText>
+              </View>
+            ) : null}
+          </View>
           <View style={styles.signalRow}>
             <Feather name="wifi" size={12} color={theme.textSecondary} />
             <ThemedText type="caption" style={{ color: theme.textSecondary }}>
               Signal: {Math.round(signalStrength)}%
             </ThemedText>
-            {hasHTSService ? (
-              <View style={[styles.htsBadge, { backgroundColor: `${theme.safeGreen}20` }]}>
-                <ThemedText type="small" style={{ color: theme.safeGreen, fontSize: 10 }}>
-                  HTS
-                </ThemedText>
-              </View>
-            ) : null}
           </View>
         </View>
       </View>
@@ -157,7 +161,7 @@ function NRFConnectHelp() {
       {expanded ? (
         <View style={styles.helpContent}>
           <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.md }}>
-            To simulate a temperature sensor with nRF Connect:
+            To set up "TTC sensor" with nRF Connect:
           </ThemedText>
           
           <View style={styles.helpStep}>
@@ -183,7 +187,7 @@ function NRFConnectHelp() {
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>3</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Add "Health Thermometer" service (UUID: 0x1809)
+              Set the device name to "TTC sensor"
             </ThemedText>
           </View>
           
@@ -192,7 +196,7 @@ function NRFConnectHelp() {
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>4</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Start advertising, then connect from this app
+              Add "Health Thermometer" service (UUID: 0x1809)
             </ThemedText>
           </View>
           
@@ -201,14 +205,14 @@ function NRFConnectHelp() {
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>5</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Send temperature notifications from the characteristic
+              Start advertising, then connect from this app
             </ThemedText>
           </View>
 
-          <View style={[styles.helpNote, { backgroundColor: `${theme.warningYellow}15` }]}>
-            <Feather name="info" size={14} color={theme.warningYellow} />
+          <View style={[styles.helpNote, { backgroundColor: `${theme.primary}15` }]}>
+            <Feather name="check-circle" size={14} color={theme.primary} />
             <ThemedText type="caption" style={{ flex: 1, color: theme.textSecondary }}>
-              Supported: Health Thermometer (HTS), Nordic UART, or custom characteristics with temperature data
+              Devices named "TTC sensor" will be highlighted and shown at the top of the list
             </ThemedText>
           </View>
         </View>
@@ -366,14 +370,16 @@ export default function SensorPairingScreen() {
               {isScanning ? "Found Devices" : "Available Sensors"}
             </ThemedText>
             <View style={styles.devicesList}>
-              {discoveredDevices.map((device) => (
-                <DeviceItem
-                  key={device.id}
-                  device={device}
-                  onConnect={() => handleConnect(device.id)}
-                  isConnecting={connectingId === device.id}
-                />
-              ))}
+              {[...discoveredDevices]
+                .sort((a, b) => (b.isTTCSensor ? 1 : 0) - (a.isTTCSensor ? 1 : 0))
+                .map((device) => (
+                  <DeviceItem
+                    key={device.id}
+                    device={device}
+                    onConnect={() => handleConnect(device.id)}
+                    isConnecting={connectingId === device.id}
+                  />
+                ))}
             </View>
           </View>
         ) : !isScanning ? (
@@ -503,16 +509,20 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  deviceNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
   signalRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.xs,
   },
-  htsBadge: {
+  ttcBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
-    marginLeft: Spacing.xs,
   },
   connectButton: {
     paddingVertical: Spacing.sm,

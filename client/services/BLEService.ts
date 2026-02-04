@@ -7,6 +7,7 @@ export interface BLEDevice {
   rssi: number;
   localName: string | null;
   serviceUUIDs: string[] | null;
+  isTTCSensor: boolean;
 }
 
 const HEALTH_THERMOMETER_SERVICE = "00001809-0000-1000-8000-00805f9b34fb";
@@ -109,10 +110,11 @@ class BLEService {
               rssi: device.rssi || -100,
               localName: device.localName,
               serviceUUIDs: device.serviceUUIDs,
+              isTTCSensor: this.isTTCSensor(deviceName),
             };
 
             if (!discoveredDevices.has(device.id)) {
-              console.log("Found device:", bleDevice.name, "Services:", device.serviceUUIDs);
+              console.log("Found device:", bleDevice.name, "isTTC:", bleDevice.isTTCSensor, "Services:", device.serviceUUIDs);
               discoveredDevices.set(device.id, bleDevice);
               onDeviceFound(bleDevice);
             }
@@ -397,6 +399,12 @@ class BLEService {
 
   setConnectionStatusCallback(callback: (connected: boolean) => void): void {
     this.connectionStatusCallback = callback;
+  }
+
+  private isTTCSensor(name: string | null | undefined): boolean {
+    if (!name) return false;
+    const lowerName = name.toLowerCase();
+    return lowerName.includes("ttc") || lowerName.includes("temp") || lowerName.includes("thermo");
   }
 
   isConnected(): boolean {
