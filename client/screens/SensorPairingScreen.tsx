@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, StyleSheet, Pressable, Platform, ActivityIndicator, Linking, ScrollView, StyleSheet as RNStyleSheet } from "react-native";
+import { View, StyleSheet, Pressable, Platform, ActivityIndicator, Linking, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import Animated, {
@@ -83,7 +83,7 @@ function DeviceItem({
   const signalStrength = getSignalStrength(device.rssi);
   const isTTC = device.isTTCSensor;
 
-  const cardStyle = isTTC 
+  const cardStyle = isTTC
     ? { ...styles.deviceCard, borderWidth: 2, borderColor: theme.primary }
     : styles.deviceCard;
 
@@ -135,84 +135,75 @@ function DeviceItem({
   );
 }
 
-function NRFConnectHelp() {
+function SensorSetupTips() {
   const { theme } = useTheme();
   const [expanded, setExpanded] = useState(false);
 
   return (
     <Card style={styles.helpCard}>
-      <Pressable 
+      <Pressable
         onPress={() => setExpanded(!expanded)}
         style={styles.helpHeader}
       >
         <View style={styles.helpHeaderLeft}>
           <Feather name="help-circle" size={18} color={theme.primary} />
           <ThemedText type="body" style={{ fontWeight: "600" }}>
-            Using nRF Connect
+            Sensor Setup Tips
           </ThemedText>
         </View>
-        <Feather 
-          name={expanded ? "chevron-up" : "chevron-down"} 
-          size={20} 
-          color={theme.textSecondary} 
+        <Feather
+          name={expanded ? "chevron-up" : "chevron-down"}
+          size={20}
+          color={theme.textSecondary}
         />
       </Pressable>
-      
+
       {expanded ? (
         <View style={styles.helpContent}>
           <ThemedText type="small" style={{ color: theme.textSecondary, marginBottom: Spacing.md }}>
-            To set up "TTC sensor" with nRF Connect:
+            To connect your TTC temperature sensor:
           </ThemedText>
-          
+
           <View style={styles.helpStep}>
             <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>1</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Open nRF Connect on another device
+              Power on your TTC sensor and make sure it is charged
             </ThemedText>
           </View>
-          
+
           <View style={styles.helpStep}>
             <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>2</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Go to "Advertiser" tab and create new advertiser
+              Ensure Bluetooth is enabled on your phone
             </ThemedText>
           </View>
-          
+
           <View style={styles.helpStep}>
             <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>3</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Set the device name to "TTC sensor"
+              Keep the sensor within 10 feet of your device
             </ThemedText>
           </View>
-          
+
           <View style={styles.helpStep}>
             <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
               <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>4</ThemedText>
             </View>
             <ThemedText type="small" style={{ flex: 1 }}>
-              Add "Health Thermometer" service (UUID: 0x1809)
-            </ThemedText>
-          </View>
-          
-          <View style={styles.helpStep}>
-            <View style={[styles.stepNumber, { backgroundColor: theme.primary }]}>
-              <ThemedText type="small" style={{ color: "#FFFFFF", fontWeight: "600" }}>5</ThemedText>
-            </View>
-            <ThemedText type="small" style={{ flex: 1 }}>
-              Start advertising, then connect from this app
+              Tap "Scan Again" if the sensor does not appear in the list
             </ThemedText>
           </View>
 
           <View style={[styles.helpNote, { backgroundColor: `${theme.primary}15` }]}>
             <Feather name="check-circle" size={14} color={theme.primary} />
             <ThemedText type="caption" style={{ flex: 1, color: theme.textSecondary }}>
-              Devices named "TTC sensor" will be highlighted and shown at the top of the list
+              TTC sensors are highlighted and shown at the top of the device list
             </ThemedText>
           </View>
         </View>
@@ -225,12 +216,12 @@ export default function SensorPairingScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { theme } = useTheme();
-  const { 
-    connectSensor, 
-    isConnected, 
-    isScanning, 
-    discoveredDevices, 
-    startScanning, 
+  const {
+    connectSensor,
+    isConnected,
+    isScanning,
+    discoveredDevices,
+    startScanning,
     stopScanning,
     bluetoothEnabled,
   } = useTemperature();
@@ -247,7 +238,7 @@ export default function SensorPairingScreen() {
     if (Platform.OS !== "web" && bluetoothEnabled) {
       startScanning();
     }
-    
+
     return () => {
       stopScanning();
     };
@@ -289,7 +280,7 @@ export default function SensorPairingScreen() {
   if (Platform.OS === "web") {
     return (
       <ThemedView style={styles.container}>
-        <ScrollView 
+        <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
         >
@@ -301,10 +292,10 @@ export default function SensorPairingScreen() {
               Bluetooth Not Available
             </ThemedText>
             <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: "center" }}>
-              Bluetooth sensor pairing requires a native iOS or Android app. Build and install this app on your device to use real Bluetooth sensors.
+              Bluetooth sensor pairing requires a native iOS or Android build. Install the TTC app on your device to connect to your sensor.
             </ThemedText>
           </View>
-          <NRFConnectHelp />
+          <SensorSetupTips />
         </ScrollView>
       </ThemedView>
     );
@@ -347,7 +338,7 @@ export default function SensorPairingScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView 
+      <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
         showsVerticalScrollIndicator={false}
@@ -359,7 +350,7 @@ export default function SensorPairingScreen() {
               Searching for sensors...
             </ThemedText>
             <ThemedText type="body" style={[styles.scanningSubtitle, { color: theme.textSecondary }]}>
-              Looking for nRF Connect or BLE temperature sensors
+              Make sure your TTC sensor is powered on and nearby
             </ThemedText>
           </View>
         ) : null}
@@ -391,12 +382,12 @@ export default function SensorPairingScreen() {
               No sensors found
             </ThemedText>
             <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: "center" }}>
-              Make sure nRF Connect is advertising or your sensor is powered on
+              Make sure your TTC sensor is powered on and within range
             </ThemedText>
           </View>
         ) : null}
 
-        <NRFConnectHelp />
+        <SensorSetupTips />
 
         {!isScanning ? (
           <View style={styles.bottomButtons}>
@@ -415,7 +406,7 @@ export default function SensorPairingScreen() {
                 Scan Again
               </ThemedText>
             </Pressable>
-            
+
             <Pressable
               onPress={handleOpenBluetoothSettings}
               style={({ pressed }) => [

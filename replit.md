@@ -47,13 +47,13 @@ TTC monitors body temperature in real-time using Bluetooth Low Energy (BLE) skin
    - Secure credential storage with expo-secure-store
    - Session persistence
 
-2. **Real Bluetooth BLE Sensor Connection (nRF Connect Compatible)**
+2. **Real Bluetooth BLE Sensor Connection**
    - Real device scanning using react-native-ble-plx
    - BLE device discovery and connection
    - Supports Health Thermometer Service (HTS) UUID 0x1809
    - Supports Nordic UART Service for custom data
    - Parses IEEE 11073 float format for standard HTS
-   - In-app setup guide for nRF Connect
+   - TTC sensors highlighted and sorted to top of scan list
    - Open Bluetooth settings from app
 
 3. **Real-time Temperature Monitoring**

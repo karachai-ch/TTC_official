@@ -15,8 +15,8 @@ const TEMPERATURE_MEASUREMENT_CHAR = "00002a1c-0000-1000-8000-00805f9b34fb";
 const TEMPERATURE_TYPE_CHAR = "00002a1d-0000-1000-8000-00805f9b34fb";
 const INTERMEDIATE_TEMPERATURE_CHAR = "00002a1e-0000-1000-8000-00805f9b34fb";
 
-const NRF_UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const NRF_UART_TX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const UART_TX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
 class BLEService {
   private manager: BleManager | null = null;
@@ -204,10 +204,10 @@ class BLEService {
           const charUUID = characteristic.uuid.toLowerCase();
           
           const isHTSTemperature = charUUID.includes("2a1c") || charUUID.includes("2a1e");
-          const isNRFUART = charUUID.includes("6e400003");
+          const isUART = charUUID.includes("6e400003");
           const isNotifiableOrIndicatable = characteristic.isNotifiable || characteristic.isIndicatable;
           
-          if (isNotifiableOrIndicatable && (isHTSTemperature || isNRFUART || serviceUUID.includes("1809"))) {
+          if (isNotifiableOrIndicatable && (isHTSTemperature || isUART || serviceUUID.includes("1809"))) {
             console.log("Setting up notifications for:", charUUID);
             
             this.monitorSubscription = characteristic.monitor((error, char) => {
