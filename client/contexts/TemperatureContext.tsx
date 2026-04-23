@@ -83,6 +83,7 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   const simulationRef = useRef<NodeJS.Timeout | null>(null);
   const alertStartRef = useRef<number | null>(null);
   const peakTempRef = useRef<number | null>(null);
+  const currentAlertTypeRef = useRef<AlertType>(null);
   const lastAnalysisRef = useRef<number>(0);
 
   const temperatureStatus = currentTemperature ? getTemperatureStatus(currentTemperature) : "safe";
@@ -109,30 +110,39 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   }, [useCelsius]);
 
   useEffect(() => {
-    if (alertType && !alertStartRef.current) {
+    const finalizeAlert = () => {
+      if (alertStartRef.current && peakTempRef.current && currentAlertTypeRef.current) {
+        const newAlert: Alert = {
+          id: Date.now().toString(),
+          type: currentAlertTypeRef.current,
+          temperature: peakTempRef.current,
+          timestamp: alertStartRef.current,
+          duration: Date.now() - alertStartRef.current,
+          peakTemperature: peakTempRef.current,
+          dismissed: false,
+        };
+        setAlerts(prev => [newAlert, ...prev]);
+      }
+      alertStartRef.current = null;
+      peakTempRef.current = null;
+      currentAlertTypeRef.current = null;
+      setCooldownSeconds(0);
+    };
+
+    if (alertType && alertType !== currentAlertTypeRef.current) {
+      finalizeAlert();
       alertStartRef.current = Date.now();
       peakTempRef.current = currentTemperature;
+      currentAlertTypeRef.current = alertType;
       triggerHaptic();
     } else if (alertType && currentTemperature) {
-      if (alertType === "hypothermia" && currentTemperature < (peakTempRef.current || 0)) {
+      if (alertType === "hypothermia" && currentTemperature < (peakTempRef.current || Infinity)) {
         peakTempRef.current = currentTemperature;
       } else if (alertType === "hyperthermia" && currentTemperature > (peakTempRef.current || 0)) {
         peakTempRef.current = currentTemperature;
       }
-    } else if (!alertType && alertStartRef.current && peakTempRef.current) {
-      const newAlert: Alert = {
-        id: Date.now().toString(),
-        type: currentTemperature && currentTemperature < SAFE_MIN ? "hypothermia" : "hyperthermia",
-        temperature: readings[readings.length - 1]?.temperature || 36.5,
-        timestamp: alertStartRef.current,
-        duration: Date.now() - alertStartRef.current,
-        peakTemperature: peakTempRef.current,
-        dismissed: false,
-      };
-      setAlerts(prev => [newAlert, ...prev]);
-      alertStartRef.current = null;
-      peakTempRef.current = null;
-      setCooldownSeconds(0);
+    } else if (!alertType && alertStartRef.current) {
+      finalizeAlert();
     }
   }, [alertType, currentTemperature]);
 
@@ -182,12 +192,12 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
     const startTime = Date.now();
 
     const simulate = () => {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
-      mode = Math.floor(elapsed / 20) % 2 === 0 ? "hyperthermia" : "hypothermia";
+      const elapsed = (Date.now() - startTime) / 1000;
+      mode = Math.floor(elapsed / 5) % 2 === 0 ? "hyperthermia" : "hypothermia";
 
-      const randomVariation = (Math.random() - 0.5) * 0.2;
       const target = mode === "hyperthermia" ? 39.2 : 33.8;
-      temp += (target - temp) * 0.5 + randomVariation;
+      const randomVariation = (Math.random() - 0.5) * 0.2;
+      temp = target + randomVariation;
 
       temp = Math.max(33, Math.min(40, temp));
       temp = Math.round(temp * 10) / 10;
