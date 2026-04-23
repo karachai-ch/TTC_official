@@ -143,9 +143,7 @@ export default function SensorPairingScreen() {
     if (isScanning) {
       const timer = setTimeout(() => {
         setDevices([
-          { id: "1", name: "ThermoSense Pro", signalStrength: 92 },
-          { id: "2", name: "SkinTemp Monitor", signalStrength: 78 },
-          { id: "3", name: "BioTherm Sensor", signalStrength: 65 },
+          { id: "1", name: "TTC", signalStrength: 92 },
         ]);
         setIsScanning(false);
       }, 2000);
