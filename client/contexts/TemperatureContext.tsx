@@ -177,33 +177,17 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   };
 
   const simulateSensorData = useCallback(() => {
-    let temp = 36.5;
-    let direction = 1;
-    let variationMode: "safe" | "warming" | "cooling" = "safe";
-    let modeTimer = 0;
-    
+    let temp = 39.2;
+    let mode: "hyperthermia" | "hypothermia" = "hyperthermia";
+    const startTime = Date.now();
+
     const simulate = () => {
-      modeTimer++;
-      
-      if (modeTimer > 30) {
-        modeTimer = 0;
-        const rand = Math.random();
-        if (rand < 0.6) variationMode = "safe";
-        else if (rand < 0.8) variationMode = "warming";
-        else variationMode = "cooling";
-      }
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      mode = Math.floor(elapsed / 20) % 2 === 0 ? "hyperthermia" : "hypothermia";
 
       const randomVariation = (Math.random() - 0.5) * 0.2;
-      
-      if (variationMode === "safe") {
-        temp += (36.5 - temp) * 0.1 + randomVariation;
-      } else if (variationMode === "warming") {
-        temp += 0.1 + randomVariation * 0.5;
-        if (temp > 39.5) temp = 39.5;
-      } else if (variationMode === "cooling") {
-        temp -= 0.1 + randomVariation * 0.5;
-        if (temp < 33.5) temp = 33.5;
-      }
+      const target = mode === "hyperthermia" ? 39.2 : 33.8;
+      temp += (target - temp) * 0.5 + randomVariation;
 
       temp = Math.max(33, Math.min(40, temp));
       temp = Math.round(temp * 10) / 10;
