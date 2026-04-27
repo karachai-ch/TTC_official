@@ -9,7 +9,6 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { useTemperature, EmergencyContact, TemperatureThresholds } from "@/contexts/TemperatureContext";
-import { useAuth } from "@/contexts/AuthContext";
 
 interface SettingRowProps {
   icon: keyof typeof Feather.glyphMap;
@@ -376,39 +375,6 @@ function PreferencesSection() {
   );
 }
 
-function AccountSection() {
-  const { theme } = useTheme();
-  const { user, signOut } = useAuth();
-
-  const handleSignOut = () => {
-    Alert.alert(
-      "Sign Out",
-      "Are you sure you want to sign out?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign Out", style: "destructive", onPress: signOut },
-      ]
-    );
-  };
-
-  return (
-    <Card style={styles.sectionCard}>
-      <ThemedText type="headline" style={styles.sectionTitle}>Account</ThemedText>
-      <SettingRow
-        icon="mail"
-        title="Email"
-        value={<ThemedText type="small" style={{ color: theme.textSecondary }}>{user?.email}</ThemedText>}
-      />
-      <SettingRow
-        icon="log-out"
-        title="Sign Out"
-        onPress={handleSignOut}
-        danger
-      />
-    </Card>
-  );
-}
-
 function AboutSection() {
   const { theme } = useTheme();
 
@@ -441,7 +407,6 @@ export default function ProfileScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
-  const { user } = useAuth();
 
   return (
     <ScrollView
@@ -459,7 +424,7 @@ export default function ProfileScreen() {
         <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
           <Feather name="user" size={32} color="#FFFFFF" />
         </View>
-        <ThemedText type="h3">{user?.name || "TTC User"}</ThemedText>
+        <ThemedText type="h3">TTC User</ThemedText>
         <ThemedText type="small" style={{ color: theme.textSecondary }}>
           Stay safe, stay healthy
         </ThemedText>
@@ -469,7 +434,6 @@ export default function ProfileScreen() {
       <EmergencyContactSection />
       <ThresholdsSection />
       <PreferencesSection />
-      <AccountSection />
       <AboutSection />
     </ScrollView>
   );

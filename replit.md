@@ -17,17 +17,15 @@ TTC monitors body temperature in real-time using Bluetooth Low Energy (BLE) skin
 - **Location**: `/client`
 - **Port**: 8081 (Metro bundler)
 - **Key Files**:
-  - `App.tsx` - Main app entry with providers (Auth, Temperature, Query)
-  - `contexts/AuthContext.tsx` - Authentication state management
+  - `App.tsx` - Main app entry with providers (Temperature, Query)
   - `contexts/TemperatureContext.tsx` - Temperature, thresholds, emergency contact management
   - `services/BLEService.ts` - Real Bluetooth BLE scanning and connection
-  - `screens/SignInScreen.tsx` - User authentication
   - `screens/MonitorScreen.tsx` - Main monitoring dashboard
   - `screens/SensorPairingScreen.tsx` - Real BLE device pairing
   - `screens/HistoryScreen.tsx` - Temperature history
   - `screens/AlertsScreen.tsx` - Alert management
-  - `screens/ProfileScreen.tsx` - User settings, emergency contact, thresholds
-  - `navigation/RootStackNavigator.tsx` - Auth-protected navigation
+  - `screens/ProfileScreen.tsx` - Emergency contact, thresholds, preferences
+  - `navigation/RootStackNavigator.tsx` - Root navigation
 
 ### Backend (Express)
 - **Location**: `/server`
@@ -42,12 +40,7 @@ TTC monitors body temperature in real-time using Bluetooth Low Energy (BLE) skin
 
 ## Features
 
-1. **User Authentication**
-   - Email/password sign up and sign in
-   - Secure credential storage with expo-secure-store
-   - Session persistence
-
-2. **Real Bluetooth BLE Sensor Connection (nRF Connect Compatible)**
+1. **Real Bluetooth BLE Sensor Connection (nRF Connect Compatible)**
    - Real device scanning using react-native-ble-plx
    - BLE device discovery and connection
    - Supports Health Thermometer Service (HTS) UUID 0x1809
@@ -56,32 +49,32 @@ TTC monitors body temperature in real-time using Bluetooth Low Energy (BLE) skin
    - In-app setup guide for nRF Connect
    - Open Bluetooth settings from app
 
-3. **Real-time Temperature Monitoring**
+2. **Real-time Temperature Monitoring**
    - Color-coded gauge (green/yellow/red)
    - Live temperature display
    - Status indicators
 
-4. **Customizable Temperature Thresholds**
+3. **Customizable Temperature Thresholds**
    - User-configurable min/max safe temperatures
    - Default: 35°C min, 38°C max
    - Settings accessible from Profile screen
 
-5. **Emergency Contact Alerts**
+4. **Emergency Contact Alerts**
    - Assign emergency contact with name and phone
    - SMS alerts sent when temperature goes outside safe range
    - Test alert functionality
    - Falls back to phone call if SMS unavailable
 
-6. **AI Health Analysis**
+5. **AI Health Analysis**
    - Uses OpenAI GPT model for temperature evaluation
    - Provides health recommendations
    - Risk assessment
 
-7. **Cooldown Timer**
+6. **Cooldown Timer**
    - Shows time since temperature became abnormal
    - Only appears when temperature is outside safe range
 
-8. **Alert System**
+7. **Alert System**
    - Temperature alerts (hypothermia/hyperthermia)
    - Connection alerts
    - Alert history with timestamps

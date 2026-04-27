@@ -12,7 +12,6 @@ import { queryClient } from "@/lib/query-client";
 import RootStackNavigator from "@/navigation/RootStackNavigator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TemperatureProvider } from "@/contexts/TemperatureContext";
-import { AuthProvider } from "@/contexts/AuthContext";
 
 export default function App() {
   return (
@@ -21,14 +20,12 @@ export default function App() {
         <SafeAreaProvider>
           <GestureHandlerRootView style={styles.root}>
             <KeyboardProvider>
-              <AuthProvider>
-                <TemperatureProvider>
-                  <NavigationContainer>
-                    <RootStackNavigator />
-                  </NavigationContainer>
-                  <StatusBar style="auto" />
-                </TemperatureProvider>
-              </AuthProvider>
+              <TemperatureProvider>
+                <NavigationContainer>
+                  <RootStackNavigator />
+                </NavigationContainer>
+                <StatusBar style="auto" />
+              </TemperatureProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </SafeAreaProvider>
