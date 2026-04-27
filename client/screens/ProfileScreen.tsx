@@ -1,5 +1,5 @@
-import React from "react";
-import { View, ScrollView, StyleSheet, Pressable, Switch, Platform, Alert } from "react-native";
+import React, { useState } from "react";
+import { View, ScrollView, StyleSheet, Pressable, Switch, Platform, Alert, TextInput, Modal } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -8,7 +8,8 @@ import { useTheme } from "@/hooks/useTheme";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { useTemperature } from "@/contexts/TemperatureContext";
+import { useTemperature, EmergencyContact, TemperatureThresholds } from "@/contexts/TemperatureContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface SettingRowProps {
   icon: keyof typeof Feather.glyphMap;
@@ -97,6 +98,260 @@ function SensorSection() {
   );
 }
 
+function EmergencyContactSection() {
+  const { theme } = useTheme();
+  const { emergencyContact, setEmergencyContact, alertEmergencyContact } = useTemperature();
+  const [showModal, setShowModal] = useState(false);
+  const [contactName, setContactName] = useState(emergencyContact?.name || "");
+  const [contactPhone, setContactPhone] = useState(emergencyContact?.phone || "");
+
+  const handleSaveContact = () => {
+    if (!contactName.trim() || !contactPhone.trim()) {
+      Alert.alert("Error", "Please enter both name and phone number");
+      return;
+    }
+    setEmergencyContact({ name: contactName.trim(), phone: contactPhone.trim() });
+    setShowModal(false);
+  };
+
+  const handleRemoveContact = () => {
+    Alert.alert(
+      "Remove Contact",
+      "Are you sure you want to remove the emergency contact?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { 
+          text: "Remove", 
+          style: "destructive", 
+          onPress: () => {
+            setEmergencyContact(null);
+            setContactName("");
+            setContactPhone("");
+          }
+        },
+      ]
+    );
+  };
+
+  const handleTestAlert = async () => {
+    const success = await alertEmergencyContact();
+    if (success) {
+      Alert.alert("Success", "Emergency alert sent successfully");
+    } else {
+      Alert.alert("Error", "Failed to send emergency alert");
+    }
+  };
+
+  return (
+    <>
+      <Card style={styles.sectionCard}>
+        <ThemedText type="headline" style={styles.sectionTitle}>Emergency Contact</ThemedText>
+        {emergencyContact ? (
+          <>
+            <SettingRow
+              icon="user"
+              title={emergencyContact.name}
+              subtitle={emergencyContact.phone}
+              onPress={() => {
+                setContactName(emergencyContact.name);
+                setContactPhone(emergencyContact.phone);
+                setShowModal(true);
+              }}
+              showChevron
+            />
+            <SettingRow
+              icon="phone"
+              title="Test Alert"
+              subtitle="Send test message to contact"
+              onPress={handleTestAlert}
+              showChevron
+            />
+            <SettingRow
+              icon="user-minus"
+              title="Remove Contact"
+              onPress={handleRemoveContact}
+              danger
+            />
+          </>
+        ) : (
+          <SettingRow
+            icon="user-plus"
+            title="Add Emergency Contact"
+            subtitle="Get notified when temperature is abnormal"
+            onPress={() => setShowModal(true)}
+            showChevron
+          />
+        )}
+      </Card>
+
+      <Modal
+        visible={showModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowModal(false)}
+      >
+        <View style={[styles.modalContainer, { backgroundColor: theme.backgroundRoot }]}>
+          <View style={styles.modalHeader}>
+            <Pressable onPress={() => setShowModal(false)}>
+              <ThemedText type="body" style={{ color: theme.primary }}>Cancel</ThemedText>
+            </Pressable>
+            <ThemedText type="headline">Emergency Contact</ThemedText>
+            <Pressable onPress={handleSaveContact}>
+              <ThemedText type="body" style={{ color: theme.primary, fontWeight: "600" }}>Save</ThemedText>
+            </Pressable>
+          </View>
+
+          <View style={styles.modalContent}>
+            <View style={styles.inputGroup}>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>Contact Name</ThemedText>
+              <TextInput
+                style={[styles.textInput, { borderColor: theme.border, color: theme.text, backgroundColor: theme.backgroundSecondary }]}
+                placeholder="Enter name"
+                placeholderTextColor={theme.textSecondary}
+                value={contactName}
+                onChangeText={setContactName}
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>Phone Number</ThemedText>
+              <TextInput
+                style={[styles.textInput, { borderColor: theme.border, color: theme.text, backgroundColor: theme.backgroundSecondary }]}
+                placeholder="Enter phone number"
+                placeholderTextColor={theme.textSecondary}
+                value={contactPhone}
+                onChangeText={setContactPhone}
+                keyboardType="phone-pad"
+              />
+            </View>
+
+            <ThemedText type="caption" style={{ color: theme.textSecondary, marginTop: Spacing.md }}>
+              This contact will receive an SMS alert when your temperature goes outside the safe range.
+            </ThemedText>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+function ThresholdsSection() {
+  const { theme } = useTheme();
+  const { thresholds, setThresholds, useCelsius, getFormattedTemperature } = useTemperature();
+  const [showModal, setShowModal] = useState(false);
+  const [minTemp, setMinTemp] = useState(thresholds.minSafe.toString());
+  const [maxTemp, setMaxTemp] = useState(thresholds.maxSafe.toString());
+
+  const handleSaveThresholds = () => {
+    const min = parseFloat(minTemp);
+    const max = parseFloat(maxTemp);
+
+    if (isNaN(min) || isNaN(max)) {
+      Alert.alert("Error", "Please enter valid numbers");
+      return;
+    }
+
+    if (min >= max) {
+      Alert.alert("Error", "Minimum temperature must be less than maximum");
+      return;
+    }
+
+    if (min < 30 || max > 45) {
+      Alert.alert("Error", "Temperature thresholds must be between 30°C and 45°C");
+      return;
+    }
+
+    setThresholds({ minSafe: min, maxSafe: max });
+    setShowModal(false);
+  };
+
+  const handleResetDefaults = () => {
+    setMinTemp("35");
+    setMaxTemp("38");
+    setThresholds({ minSafe: 35, maxSafe: 38 });
+    setShowModal(false);
+  };
+
+  return (
+    <>
+      <Card style={styles.sectionCard}>
+        <ThemedText type="headline" style={styles.sectionTitle}>Temperature Thresholds</ThemedText>
+        <SettingRow
+          icon="arrow-down"
+          title="Minimum Safe Temperature"
+          subtitle={`Below this triggers hypothermia alert`}
+          value={<ThemedText type="body" style={{ color: theme.primary }}>{getFormattedTemperature(thresholds.minSafe)}</ThemedText>}
+          onPress={() => setShowModal(true)}
+        />
+        <SettingRow
+          icon="arrow-up"
+          title="Maximum Safe Temperature"
+          subtitle={`Above this triggers hyperthermia alert`}
+          value={<ThemedText type="body" style={{ color: theme.primary }}>{getFormattedTemperature(thresholds.maxSafe)}</ThemedText>}
+          onPress={() => setShowModal(true)}
+        />
+      </Card>
+
+      <Modal
+        visible={showModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowModal(false)}
+      >
+        <View style={[styles.modalContainer, { backgroundColor: theme.backgroundRoot }]}>
+          <View style={styles.modalHeader}>
+            <Pressable onPress={() => setShowModal(false)}>
+              <ThemedText type="body" style={{ color: theme.primary }}>Cancel</ThemedText>
+            </Pressable>
+            <ThemedText type="headline">Temperature Thresholds</ThemedText>
+            <Pressable onPress={handleSaveThresholds}>
+              <ThemedText type="body" style={{ color: theme.primary, fontWeight: "600" }}>Save</ThemedText>
+            </Pressable>
+          </View>
+
+          <View style={styles.modalContent}>
+            <View style={styles.inputGroup}>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>Minimum Safe Temperature (°C)</ThemedText>
+              <TextInput
+                style={[styles.textInput, { borderColor: theme.border, color: theme.text, backgroundColor: theme.backgroundSecondary }]}
+                placeholder="35"
+                placeholderTextColor={theme.textSecondary}
+                value={minTemp}
+                onChangeText={setMinTemp}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <View style={styles.inputGroup}>
+              <ThemedText type="small" style={{ color: theme.textSecondary }}>Maximum Safe Temperature (°C)</ThemedText>
+              <TextInput
+                style={[styles.textInput, { borderColor: theme.border, color: theme.text, backgroundColor: theme.backgroundSecondary }]}
+                placeholder="38"
+                placeholderTextColor={theme.textSecondary}
+                value={maxTemp}
+                onChangeText={setMaxTemp}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <Pressable
+              onPress={handleResetDefaults}
+              style={[styles.resetButton, { borderColor: theme.border }]}
+            >
+              <Feather name="refresh-cw" size={16} color={theme.textSecondary} />
+              <ThemedText type="body" style={{ color: theme.textSecondary }}>Reset to Defaults</ThemedText>
+            </Pressable>
+
+            <ThemedText type="caption" style={{ color: theme.textSecondary, marginTop: Spacing.md }}>
+              Alerts are triggered when temperature falls below minimum (hypothermia) or rises above maximum (hyperthermia).
+            </ThemedText>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
 function PreferencesSection() {
   const { theme } = useTheme();
   const { useCelsius, setUseCelsius } = useTemperature();
@@ -116,6 +371,39 @@ function PreferencesSection() {
             thumbColor={Platform.OS === "android" ? "#FFFFFF" : undefined}
           />
         }
+      />
+    </Card>
+  );
+}
+
+function AccountSection() {
+  const { theme } = useTheme();
+  const { user, signOut } = useAuth();
+
+  const handleSignOut = () => {
+    Alert.alert(
+      "Sign Out",
+      "Are you sure you want to sign out?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Sign Out", style: "destructive", onPress: signOut },
+      ]
+    );
+  };
+
+  return (
+    <Card style={styles.sectionCard}>
+      <ThemedText type="headline" style={styles.sectionTitle}>Account</ThemedText>
+      <SettingRow
+        icon="mail"
+        title="Email"
+        value={<ThemedText type="small" style={{ color: theme.textSecondary }}>{user?.email}</ThemedText>}
+      />
+      <SettingRow
+        icon="log-out"
+        title="Sign Out"
+        onPress={handleSignOut}
+        danger
       />
     </Card>
   );
@@ -153,6 +441,7 @@ export default function ProfileScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const { theme } = useTheme();
+  const { user } = useAuth();
 
   return (
     <ScrollView
@@ -170,14 +459,17 @@ export default function ProfileScreen() {
         <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
           <Feather name="user" size={32} color="#FFFFFF" />
         </View>
-        <ThemedText type="h3">TTC User</ThemedText>
+        <ThemedText type="h3">{user?.name || "TTC User"}</ThemedText>
         <ThemedText type="small" style={{ color: theme.textSecondary }}>
           Stay safe, stay healthy
         </ThemedText>
       </View>
 
       <SensorSection />
+      <EmergencyContactSection />
+      <ThresholdsSection />
       <PreferencesSection />
+      <AccountSection />
       <AboutSection />
     </ScrollView>
   );
@@ -236,5 +528,40 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  modalContainer: {
+    flex: 1,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: Spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.1)",
+  },
+  modalContent: {
+    padding: Spacing.lg,
+    gap: Spacing.lg,
+  },
+  inputGroup: {
+    gap: Spacing.xs,
+  },
+  textInput: {
+    borderWidth: 1,
+    borderRadius: BorderRadius.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    fontSize: 16,
+  },
+  resetButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+    borderWidth: 1,
+    borderRadius: BorderRadius.sm,
+    marginTop: Spacing.md,
   },
 });
