@@ -18,6 +18,37 @@ const INTERMEDIATE_TEMPERATURE_CHAR = "00002a1e-0000-1000-8000-00805f9b34fb";
 const NRF_UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const NRF_UART_TX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
+const SIMULATED_DEVICES: BLEDevice[] = [
+  {
+    id: "sim-ttc-sensor-01",
+    name: "TTC sensor (Demo)",
+    rssi: -45,
+    localName: "TTC sensor (Demo)",
+    serviceUUIDs: [HEALTH_THERMOMETER_SERVICE],
+    isTTCSensor: true,
+  },
+  {
+    id: "sim-wrist-sensor-02",
+    name: "Demo Wrist Sensor",
+    rssi: -62,
+    localName: "Demo Wrist Sensor",
+    serviceUUIDs: [HEALTH_THERMOMETER_SERVICE],
+    isTTCSensor: false,
+  },
+  {
+    id: "sim-forehead-sensor-03",
+    name: "Demo Forehead Sensor",
+    rssi: -71,
+    localName: "Demo Forehead Sensor",
+    serviceUUIDs: [HEALTH_THERMOMETER_SERVICE],
+    isTTCSensor: false,
+  },
+];
+
+const isSimulatedDeviceId = (id: string) => id.startsWith("sim-");
+
+type SimMode = "normal" | "hypothermia" | "hyperthermia" | "drift";
+
 class BLEService {
   private manager: BleManager | null = null;
   private connectedDevice: Device | null = null;
@@ -25,10 +56,23 @@ class BLEService {
   private connectionStatusCallback: ((connected: boolean) => void) | null = null;
   private monitorSubscription: any = null;
 
+  private simulatedConnectedId: string | null = null;
+  private simulationInterval: ReturnType<typeof setInterval> | null = null;
+  private simulatedTemp: number = 36.7;
+  private simulationMode: SimMode = "drift";
+
   constructor() {
     if (Platform.OS !== "web") {
       this.manager = new BleManager();
     }
+  }
+
+  setSimulationMode(mode: SimMode): void {
+    this.simulationMode = mode;
+  }
+
+  getSimulatedDevices(): BLEDevice[] {
+    return SIMULATED_DEVICES;
   }
 
   async initialize(): Promise<boolean> {
@@ -75,16 +119,20 @@ class BLEService {
     onScanComplete: () => void,
     scanDuration: number = 10000
   ): Promise<void> {
+    SIMULATED_DEVICES.forEach((device, index) => {
+      setTimeout(() => onDeviceFound(device), 400 + index * 350);
+    });
+
     if (!this.manager) {
-      console.log("BLE not available");
-      onScanComplete();
+      console.log("BLE not available, returning simulated devices only");
+      setTimeout(() => onScanComplete(), Math.min(scanDuration, 2000));
       return;
     }
 
     const state = await this.checkBluetoothState();
     if (state !== State.PoweredOn) {
       console.log("Bluetooth is not powered on, current state:", state);
-      onScanComplete();
+      setTimeout(() => onScanComplete(), Math.min(scanDuration, 2000));
       return;
     }
 
@@ -137,6 +185,10 @@ class BLEService {
   }
 
   async connectToDevice(deviceId: string): Promise<boolean> {
+    if (isSimulatedDeviceId(deviceId)) {
+      return this.connectToSimulatedDevice(deviceId);
+    }
+
     if (!this.manager) {
       return false;
     }
@@ -374,6 +426,15 @@ class BLEService {
   }
 
   async disconnect(): Promise<void> {
+    if (this.simulatedConnectedId) {
+      this.stopSimulation();
+      this.simulatedConnectedId = null;
+      if (this.connectionStatusCallback) {
+        this.connectionStatusCallback(false);
+      }
+      return;
+    }
+
     if (this.monitorSubscription) {
       this.monitorSubscription.remove();
       this.monitorSubscription = null;
@@ -393,6 +454,66 @@ class BLEService {
     }
   }
 
+  private async connectToSimulatedDevice(deviceId: string): Promise<boolean> {
+    console.log("Connecting to simulated device:", deviceId);
+    this.simulatedConnectedId = deviceId;
+    this.simulatedTemp = 36.7;
+
+    if (this.connectionStatusCallback) {
+      this.connectionStatusCallback(true);
+    }
+
+    if (this.temperatureCallback) {
+      this.temperatureCallback(this.simulatedTemp);
+    }
+
+    this.startSimulation();
+    return true;
+  }
+
+  private startSimulation(): void {
+    this.stopSimulation();
+    this.simulationInterval = setInterval(() => {
+      this.simulatedTemp = this.computeNextSimulatedTemp(this.simulatedTemp);
+      const rounded = Math.round(this.simulatedTemp * 10) / 10;
+      if (this.temperatureCallback) {
+        this.temperatureCallback(rounded);
+      }
+    }, 2000);
+  }
+
+  private stopSimulation(): void {
+    if (this.simulationInterval) {
+      clearInterval(this.simulationInterval);
+      this.simulationInterval = null;
+    }
+  }
+
+  private computeNextSimulatedTemp(current: number): number {
+    const noise = (Math.random() - 0.5) * 0.2;
+    let target = 36.7;
+
+    switch (this.simulationMode) {
+      case "hypothermia":
+        target = 33.5;
+        break;
+      case "hyperthermia":
+        target = 39.5;
+        break;
+      case "normal":
+        target = 36.7;
+        break;
+      case "drift":
+      default:
+        const t = Date.now() / 60000;
+        target = 36.7 + Math.sin(t) * 2.2;
+        break;
+    }
+
+    const next = current + (target - current) * 0.15 + noise;
+    return Math.max(30, Math.min(42, next));
+  }
+
   setTemperatureCallback(callback: (temperature: number) => void): void {
     this.temperatureCallback = callback;
   }
@@ -408,7 +529,7 @@ class BLEService {
   }
 
   isConnected(): boolean {
-    return this.connectedDevice !== null;
+    return this.connectedDevice !== null || this.simulatedConnectedId !== null;
   }
 
   getConnectedDevice(): Device | null {
@@ -416,6 +537,7 @@ class BLEService {
   }
 
   destroy(): void {
+    this.stopSimulation();
     if (this.monitorSubscription) {
       this.monitorSubscription.remove();
     }

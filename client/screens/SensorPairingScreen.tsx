@@ -244,7 +244,7 @@ export default function SensorPairingScreen() {
   }, [isConnected, navigation]);
 
   useEffect(() => {
-    if (Platform.OS !== "web" && bluetoothEnabled) {
+    if (bluetoothEnabled) {
       startScanning();
     }
     
@@ -286,31 +286,7 @@ export default function SensorPairingScreen() {
     }
   };
 
-  if (Platform.OS === "web") {
-    return (
-      <ThemedView style={styles.container}>
-        <ScrollView 
-          style={{ flex: 1 }}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}
-        >
-          <View style={styles.noDevicesContainer}>
-            <View style={[styles.noDevicesIcon, { backgroundColor: `${theme.textSecondary}20` }]}>
-              <Feather name="bluetooth" size={32} color={theme.textSecondary} />
-            </View>
-            <ThemedText type="h3" style={{ textAlign: "center" }}>
-              Bluetooth Not Available
-            </ThemedText>
-            <ThemedText type="body" style={{ color: theme.textSecondary, textAlign: "center" }}>
-              Bluetooth sensor pairing requires a native iOS or Android app. Build and install this app on your device to use real Bluetooth sensors.
-            </ThemedText>
-          </View>
-          <NRFConnectHelp />
-        </ScrollView>
-      </ThemedView>
-    );
-  }
-
-  if (!bluetoothEnabled) {
+  if (Platform.OS !== "web" && !bluetoothEnabled) {
     return (
       <ThemedView style={styles.container}>
         <View style={[styles.content, { paddingBottom: insets.bottom + Spacing.xl }]}>

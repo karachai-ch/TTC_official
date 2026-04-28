@@ -130,13 +130,6 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const initializeBLE = async () => {
-    if (Platform.OS === "web") {
-      return;
-    }
-
-    const initialized = await bleService.initialize();
-    setBluetoothEnabled(initialized);
-
     bleService.setTemperatureCallback((temp) => {
       handleTemperatureUpdate(temp);
     });
@@ -147,6 +140,14 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
         setCurrentTemperature(null);
       }
     });
+
+    if (Platform.OS === "web") {
+      setBluetoothEnabled(true);
+      return;
+    }
+
+    const initialized = await bleService.initialize();
+    setBluetoothEnabled(initialized);
   };
 
   const handleTemperatureUpdate = useCallback((temp: number) => {
@@ -267,10 +268,6 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   };
 
   const startScanning = useCallback(async () => {
-    if (Platform.OS === "web") {
-      return;
-    }
-
     setIsScanning(true);
     setDiscoveredDevices([]);
 
@@ -296,10 +293,6 @@ export function TemperatureProvider({ children }: { children: React.ReactNode })
   }, []);
 
   const connectSensor = useCallback(async (deviceId?: string): Promise<boolean> => {
-    if (Platform.OS === "web") {
-      return false;
-    }
-
     if (!deviceId) {
       return false;
     }
